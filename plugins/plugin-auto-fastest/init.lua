@@ -93,7 +93,7 @@ local function probe(node)
   return nil, tostring(reason or "测速失败")
 end
 
-local function pick_group()
+local function pick_group(locked)
   local ok, groups = pcall(kite.proxy.groups)
   if not ok or type(groups) ~= "table" then
     log("warn", "读取策略组失败：" .. tostring(groups))
@@ -103,11 +103,22 @@ local function pick_group()
   for _, group in ipairs(groups) do
     local usable = type(group) == "table" and group.type == "Selector"
       and type(group.name) == "string" and not RESERVED[group.name]
+      and not locked[group.name]
       and type(group.all) == "table" and #group.all > 0
     if usable and group.name == CFG.group then return group end
     if usable and fallback == nil then fallback = group end
   end
   return fallback
+end
+
+-- 用户手动切过的组：本轮不做测速，也不做切换（宿主 select 还会再复核一次）
+local function locked_set(ctx)
+  local set = {}
+  if type(ctx.manual_overrides) ~= "table" then return set end
+  for _, name in ipairs(ctx.manual_overrides) do
+    if type(name) == "string" and name ~= "" then set[name] = true end
+  end
+  return set
 end
 
 local function on_tick(ctx)
@@ -122,9 +133,11 @@ local function on_tick(ctx)
   ctx = type(ctx) == "table" and ctx or {}
   local now_ts = math.floor(tonumber(ctx.now_unix) or 0)
   local trigger = TRIGGER_TEXT[ctx.reason] or tostring(ctx.reason or "timer")
-  local group = pick_group()
+  -- 手动锁定的组连测速都不做：pick_group 直接跳过，省下整组预算
+  local locked = locked_set(ctx)
+  local group = pick_group(locked)
   if group == nil then
-    log("info", "没有可操作的 Selector 策略组，跳过本轮")
+    log("info", "没有未被手动锁定的 Selector 策略组，跳过本轮")
     return
   end
   if ctx.mode == "direct" then

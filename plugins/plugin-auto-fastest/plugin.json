@@ -1,7 +1,7 @@
 {
   "id": "plugin-auto-fastest",
   "name": "智能优选",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "api_version": 1,
   "description": "on_tick 定时测速、失败熔断与自动切换 PROXY 组最快节点",
   "entry": "init.lua",

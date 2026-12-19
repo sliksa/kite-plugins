@@ -30,7 +30,7 @@
     {
       "id": "plugin-auto-fastest",
       "name": "智能优选",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "category": "调度",
       "official": true,
       "description": "on_tick 定时测速、失败熔断与自动切换 PROXY 组最快节点",
@@ -45,11 +45,11 @@
       "files": [
         {
           "path": "plugin.json",
-          "sha256": "2d9d87349d9c58c8940b59c7caa6f6587a8acbb52e7b402b607831e6cafc59cf"
+          "sha256": "d4e987a889409e10f822031192256762ba6f0ac3ee43119b6a6dc14118b6f4ab"
         },
         {
           "path": "init.lua",
-          "sha256": "ad60adca363304ce216268e67638aa6147fceb8a29078316020386b8af7a9a9c"
+          "sha256": "94cd76b410c66648649e32ad1f2b910c64a7eb365a7a30f62c64eff13f4086c8"
         }
       ]
     },

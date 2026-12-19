@@ -1,0 +1,9 @@
+{
+  "id": "plugin-fast-dns",
+  "name": "极速分流与 DNS",
+  "version": "1.1.1",
+  "api_version": 1,
+  "description": "提速国内引导/直连 DNS 并优化 Steam/Apple 解析，同时补充 Tailscale/局域网与国内镜像直连及单线 AI/金融代理补漏规则",
+  "entry": "init.lua",
+  "hooks": ["on_config"]
+}

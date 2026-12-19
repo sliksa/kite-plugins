@@ -1,0 +1,12 @@
+{
+  "id": "plugin-smart-routing",
+  "name": "晚高峰智能路由",
+  "version": "1.0.1",
+  "api_version": 1,
+  "description": "从内置 smart_daemon 外置的晚高峰调度：19:30-00:30 实测 QUIC 门禁后热切换流媒体与静态资源",
+  "entry": "init.lua",
+  "hooks": ["on_tick", "overview_cards"],
+  "permissions": {
+    "proxy_control": true
+  }
+}

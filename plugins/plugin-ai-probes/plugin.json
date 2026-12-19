@@ -1,0 +1,9 @@
+{
+  "id": "plugin-ai-probes",
+  "name": "AI 与流媒体解锁探测",
+  "version": "1.0.0",
+  "api_version": 1,
+  "description": "为服务探测面板补上 AI 区域门禁与流媒体解锁目标：OpenAI / Claude / Gemini 的 API 区域判定，Netflix 片库、Disney+、Prime Video、HBO Max、Apple TV+ 的落地可达性",
+  "entry": "init.lua",
+  "hooks": ["probes", "overview_cards"]
+}

@@ -1,0 +1,9 @@
+{
+  "id": "plugin-node-cleaner",
+  "name": "节点净化器",
+  "version": "1.0.1",
+  "api_version": 1,
+  "description": "在 on_nodes 里剔除机场的信息 / 广告假节点（剩余流量、套餐到期、官网、失联…）与高倍率节点（> 2.0x），带地区词或协议词的真节点一律保留",
+  "entry": "init.lua",
+  "hooks": ["on_nodes"]
+}

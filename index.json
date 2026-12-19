@@ -1,0 +1,133 @@
+{
+  "schema_version": 1,
+  "plugins": [
+    {
+      "id": "plugin-ai-probes",
+      "name": "AI 与流媒体解锁探测",
+      "version": "1.0.0",
+      "category": "探测",
+      "official": true,
+      "description": "为服务探测面板补上 AI 区域门禁与流媒体解锁目标：OpenAI / Claude / Gemini 的 API 区域判定，Netflix 片库、Disney+、Prime Video、HBO Max、Apple TV+ 的落地可达性",
+      "hooks": [
+        "probes",
+        "overview_cards"
+      ],
+      "permissions": {
+        "proxy_control": false,
+        "http_allow": []
+      },
+      "files": [
+        {
+          "path": "plugin.json",
+          "sha256": "b622f53bce76a49e46ab9469c8e133dd7dce32dbcccea2fdfb82e1e2b447226b"
+        },
+        {
+          "path": "init.lua",
+          "sha256": "c63bdf383a4d43ec1e31d524b6680970bbc5ea1fa1a82742b85693def6a526e2"
+        }
+      ]
+    },
+    {
+      "id": "plugin-auto-fastest",
+      "name": "智能优选",
+      "version": "1.0.0",
+      "category": "调度",
+      "official": true,
+      "description": "on_tick 定时测速、失败熔断与自动切换 PROXY 组最快节点",
+      "hooks": [
+        "on_tick",
+        "overview_cards"
+      ],
+      "permissions": {
+        "proxy_control": true,
+        "http_allow": []
+      },
+      "files": [
+        {
+          "path": "plugin.json",
+          "sha256": "2d9d87349d9c58c8940b59c7caa6f6587a8acbb52e7b402b607831e6cafc59cf"
+        },
+        {
+          "path": "init.lua",
+          "sha256": "ad60adca363304ce216268e67638aa6147fceb8a29078316020386b8af7a9a9c"
+        }
+      ]
+    },
+    {
+      "id": "plugin-fast-dns",
+      "name": "极速分流与 DNS",
+      "version": "1.1.1",
+      "category": "分流与 DNS",
+      "official": true,
+      "description": "提速国内引导/直连 DNS 并优化 Steam/Apple 解析，同时补充 Tailscale/局域网与国内镜像直连及单线 AI/金融代理补漏规则",
+      "hooks": [
+        "on_config"
+      ],
+      "permissions": {
+        "proxy_control": false,
+        "http_allow": []
+      },
+      "files": [
+        {
+          "path": "plugin.json",
+          "sha256": "2a1b4854bbe8248516fddbd5827df3793a4ef40f5f4c780d13c311d4ef1e618f"
+        },
+        {
+          "path": "init.lua",
+          "sha256": "b7696e3f056274092850086117532b9288ea8c35e1eb69ba91ef7f87bf7ba8be"
+        }
+      ]
+    },
+    {
+      "id": "plugin-node-cleaner",
+      "name": "节点净化器",
+      "version": "1.0.1",
+      "category": "净化",
+      "official": true,
+      "description": "在 on_nodes 里剔除机场的信息 / 广告假节点（剩余流量、套餐到期、官网、失联…）与高倍率节点（> 2.0x），带地区词或协议词的真节点一律保留",
+      "hooks": [
+        "on_nodes"
+      ],
+      "permissions": {
+        "proxy_control": false,
+        "http_allow": []
+      },
+      "files": [
+        {
+          "path": "plugin.json",
+          "sha256": "e6c0934b3306b2c53d2d01c612b37b723f85b7d6a1c887aac77a1e19030162bc"
+        },
+        {
+          "path": "init.lua",
+          "sha256": "4c4269c858588ec9ca8fd1aae55be934b7f90b39055a069d171662816c735c55"
+        }
+      ]
+    },
+    {
+      "id": "plugin-smart-routing",
+      "name": "晚高峰智能路由",
+      "version": "1.0.1",
+      "category": "调度",
+      "official": true,
+      "description": "从内置 smart_daemon 外置的晚高峰调度：19:30-00:30 实测 QUIC 门禁后热切换流媒体与静态资源",
+      "hooks": [
+        "on_tick",
+        "overview_cards"
+      ],
+      "permissions": {
+        "proxy_control": true,
+        "http_allow": []
+      },
+      "files": [
+        {
+          "path": "plugin.json",
+          "sha256": "755b811dd7f0ca191c59f08ecee6cad601c5a25ea5316261cfcf59a608deac19"
+        },
+        {
+          "path": "init.lua",
+          "sha256": "01e53a22754fdc752bf2b1f0b7ec19bfd70e33f7b5df4627aec47ab99eb9781e"
+        }
+      ]
+    }
+  ]
+}

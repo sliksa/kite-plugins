@@ -4,7 +4,8 @@
 --   probes          每插件最多 16 条（plugin/hooks.rs MAX_PROBES_PER_PLUGIN）· 全链 64 条；
 --                   id 只允许 [a-z0-9_.-]、1..=64 字节；name 缺省取 id、截断到 64 字符；
 --                   url 必须过 subscription::guard_download_url（只收 http(s)，拦回环与链路本地）；
---                   expect_status 可选整数 100..599，声明后按「精确相等」判定，未声明复用 2xx 口径
+--                   expect_status 可选整数 100..599，声明后按「精确相等」判定，未声明复用 2xx 口径；
+--                   role 可选 "primary" / "auxiliary"（ADR-0019 / ADR-0020），老客户端会自动忽略
 --   overview_cards  ctx 只有 { plugin_id }（没有时间源，也读不到探测结果）；单卡最多 6 行，
 --                   title ≤ 48 / label ≤ 32 / value ≤ 64 字符，tone 只认
 --                   normal / accent / ok / warn / error，其余回落 normal
@@ -40,13 +41,14 @@ end
 -- 探测源声明
 --
 -- `short` 只用于概览卡的行文本，选点理由写成注释，两者都不会下发给宿主：
--- 宿主只认 id / name / url / expect_status 四个字段，多给的键虽然会被忽略，
--- 但这里仍然只把四个字段拼进 probes，导出的清单保持干净。
+-- 宿主认 id / name / url / expect_status / role 五个字段（老客户端忽略 role），
+-- 这里只把这五个字段拼进 probes，导出的清单保持干净。
 ---------------------------------------------------------------------------
 
 -- AI 区域门禁：三家都用「无凭据时它们的真实拒绝码」当可达证据。
 -- 这些 API 域名在受支持地区一定给状态码，在受限地区则整域被阻断（连接失败、没有状态码），
 -- 所以「401/403」这类精确断言比内置的 robots.txt / Cloudflare trace 更能反映区域问题。
+-- 按 ADR-0019，AI 探测走辅助线（role = "auxiliary"），与内置 chatgpt / claude / gemini 同口径。
 local AI_TARGETS = {
   {
     id = "ai_openai_api",
@@ -55,6 +57,7 @@ local AI_TARGETS = {
     -- 免鉴权 GET：受支持地区固定 401（缺 Bearer），OpenAI 对不支持地区直接 403
     url = "https://api.openai.com/v1/models",
     expect_status = 401,
+    role = "auxiliary",
   },
   {
     id = "ai_claude_api",
@@ -63,6 +66,7 @@ local AI_TARGETS = {
     -- 同口径：无 key 时 401，Anthropic 对不支持地区同样是 403
     url = "https://api.anthropic.com/v1/models",
     expect_status = 401,
+    role = "auxiliary",
   },
   {
     id = "ai_gemini_api",
@@ -72,11 +76,13 @@ local AI_TARGETS = {
     -- 该域名在受限地区是网络层阻断，拿不到任何状态码
     url = "https://generativelanguage.googleapis.com/v1beta/models",
     expect_status = 403,
+    role = "auxiliary",
   },
 }
 
 -- 流媒体落地：内置只探了 netflix / spotify / youtube 的 robots.txt，
 -- Disney+ / Prime Video / HBO Max / Apple TV+ 完全没覆盖；Netflix 则补一条片库口径。
+-- 按 ADR-0019，流媒体属于通用代理目标，走主力线（role = "primary"），与内置 netflix 同口径。
 local STREAM_TARGETS = {
   {
     id = "stream_netflix_catalog",
@@ -86,6 +92,7 @@ local STREAM_TARGETS = {
     -- 这是内置 robots.txt 那条看区间限制看不出来的真·解锁信号
     url = "https://www.netflix.com/title/80057281",
     expect_status = 200,
+    role = "primary",
   },
   {
     id = "stream_disney",
@@ -93,12 +100,14 @@ local STREAM_TARGETS = {
     short = "Disney+",
     -- robots.txt 是 CDN 静态小文件：不触发版权清单请求，也不会因为未登录跳转
     url = "https://www.disneyplus.com/robots.txt",
+    role = "primary",
   },
   {
     id = "stream_prime_video",
     name = "Prime Video",
     short = "Prime Video",
     url = "https://www.primevideo.com/robots.txt",
+    role = "primary",
   },
   {
     id = "stream_hbomax",
@@ -106,17 +115,19 @@ local STREAM_TARGETS = {
     short = "HBO Max",
     -- max.com 会 301 到 hbomax.com，而探测不跟跳转（3xx 判失败），所以直接写终点域名
     url = "https://www.hbomax.com/robots.txt",
+    role = "primary",
   },
   {
     id = "stream_apple_tv",
     name = "Apple TV+",
     short = "Apple TV+",
     url = "https://tv.apple.com/robots.txt",
+    role = "primary",
   },
 }
 
 ---------------------------------------------------------------------------
--- 归一：把上面带注释的声明压成宿主契约里的四个字段
+-- 归一：把上面带注释的声明压成宿主契约里的五个字段
 ---------------------------------------------------------------------------
 
 -- 与 hooks.rs is_valid_probe_id 同一口径
@@ -155,7 +166,7 @@ local function truncate_chars(text, cap)
   return text:sub(1, offset - 1)
 end
 
--- 单条声明 → { id, name, url, expect_status }；非法条目返回 nil 并记一条 warn，
+-- 单条声明 → { id, name, url, expect_status, role? }；非法条目返回 nil 并记一条 warn，
 -- 让改这张表的人立刻在日志里看到原因，而不是被宿主静默跳过
 local function normalize(entry)
   if type(entry) ~= "table" then
@@ -190,6 +201,23 @@ local function normalize(entry)
       probe.expect_status = expected
     else
       log("warn", "探测源 " .. id .. " 的 expect_status 必须是 100..599 的整数，已忽略该断言")
+    end
+  end
+
+  -- role（ADR-0019 / ADR-0020）：可选线路角色标签（"primary" / "auxiliary"）；
+  -- 非法值只忽略标签并保留探测目标，与宿主 parse_probe_role 同口径；
+  -- 老客户端未实现 role 解析时会自动忽略该键，不影响原有探测行为
+  local role = entry.role
+  if role ~= nil then
+    if type(role) == "string" then
+      local lowered = trim(role):lower()
+      if lowered == "primary" or lowered == "auxiliary" then
+        probe.role = lowered
+      else
+        log("warn", "探测源 " .. id .. " 的 role 非法（只允许 primary / auxiliary），已忽略该标签")
+      end
+    else
+      log("warn", "探测源 " .. id .. " 的 role 必须是字符串，已忽略该标签")
     end
   end
 
